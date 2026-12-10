@@ -1,0 +1,4 @@
+interface:
+  display_name: "Refactor Architecture"
+  short_description: "Audit and refactor backend APIs to MVC safely."
+  default_prompt: "Use $refactor-arch to audit this backend and refactor it to MVC after I confirm the report."

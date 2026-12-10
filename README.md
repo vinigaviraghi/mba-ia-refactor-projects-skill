@@ -1,5 +1,71 @@
 # Criação de Skills — Refatoração Arquitetural Automatizada
 
+## Entrega da solução
+
+Este repositório usa a convenção `.claude/skills/refactor-arch/` para que a skill também possa ser usada pelo Claude Code. O conteúdo é independente de fornecedor e foi escrito para orientar agentes que trabalhem em Flask, Express e APIs equivalentes.
+
+### Análise Manual
+
+| Projeto | Achados prioritários |
+|---|---|
+| `code-smells-project` | **CRITICAL:** execução arbitrária de SQL, concatenação de SQL e vazamento de segredo no health check. **HIGH:** segredo/debug fixos e reset destrutivo sem autenticação. **MEDIUM:** N+1 em pedidos e workflow de checkout no controller. **LOW:** números mágicos no relatório e `print` como logging. |
+| `ecommerce-api-legacy` | **CRITICAL:** credenciais em fonte e cartão de pagamento em log. **HIGH:** algoritmo de senha inseguro e classe que concentra rota, SQL e checkout. **MEDIUM:** relatório N+1 e exclusão que deixa registros órfãos. **LOW:** cache global mutável e nomes crípticos. |
+| `task-manager-api` | **CRITICAL:** senha SMTP no código e serialização que expõe hash. **HIGH:** MD5 para senha e token de login previsível. **MEDIUM:** `Query.get()` depreciado, relatório N+1 e regras/ORM dentro de rotas. **LOW:** `except` genérico e debug/segredo como padrão. |
+
+Os relatórios completos, com arquivo e linha, estão em [`reports/`](reports).
+
+### Construção da Skill
+
+`SKILL.md` contém somente o procedimento de três fases e a regra de confirmação obrigatória. O conhecimento detalhado é carregado sob demanda em cinco referências Markdown: heurísticas de análise, catálogo de anti-patterns, template do relatório, regras MVC e playbook de refatoração. O catálogo cobre segredos, execução arbitrária, God Class, autenticação, criptografia, acoplamento, N+1, validação, API depreciada e qualidade. O playbook mantém contratos HTTP como invariantes, por isso funciona em mais de um framework.
+
+### Resultados e validação
+
+Os três projetos receberam uma cópia idêntica da skill e seus relatórios de auditoria. A confirmação para a Fase 3 foi dada durante esta execução. As correções removem segredos hardcoded, a rota de SQL arbitrário, dados sensíveis nas respostas e logs de cartão; senhas novas passam a usar hashing seguro.
+
+| Projeto | Antes | Depois |
+|---|---|---|
+| E-commerce Flask | `app.py` registrava todas as rotas e usava configuração local | `config.py`, `routes.py`, `services.py` e entry point com application factory; contratos HTTP preservados |
+| LMS Express | `AppManager` misturava schema, rotas, SQL e checkout | `config/`, `models/`, `services/`, `controllers/`, `routes/` e `middleware/`; checkout e relatório separados |
+| Task Manager Flask | configuração e tratamento de falhas estavam no entry point | `config.py`, controllers, blueprints, models e services com responsabilidades separadas |
+
+#### Evidências de execução
+
+```text
+E-commerce Flask: OK — 23 verificações de rotas e controles administrativos
+LMS Express:      OK — 3 rotas originais, incluindo relatório financeiro autorizado
+Task Manager:     OK — 22 combinações método/rota do baseline
+```
+
+#### Checklist de validação
+
+| Critério | Projeto 1 | Projeto 2 | Projeto 3 |
+|---|---:|---:|---:|
+| Linguagem, framework e domínio identificados | ✅ | ✅ | ✅ |
+| Relatório com linhas, severidade e 5+ findings | ✅ | ✅ | ✅ |
+| CRITICAL ou HIGH encontrado | ✅ | ✅ | ✅ |
+| Pausa de confirmação antes da Fase 3 | ✅ | ✅ | ✅ |
+| Configuração fora do código de negócio | ✅ | ✅ | ✅ |
+| Entry point e erro centralizado | ✅ | ✅ | ✅ |
+| Boot e todos os endpoints do baseline validados | ✅ | ✅ | ✅ |
+
+#### Desafios e decisões
+
+- Os contratos HTTP foram tratados como invariantes: caminhos, métodos e status de sucesso foram preservados.
+- Os projetos tinham maturidades diferentes; por isso a skill exige aplicar separação proporcional ao estado atual, em vez de impor uma estrutura idêntica.
+- A validação usa cliente de teste Flask e chamadas reais aos serviços Express, evitando depender de uma porta de rede para provar o comportamento.
+
+### Como executar
+
+Pré-requisitos: Python 3.10+ e Node.js 18+, com as dependências de cada projeto instaladas. Em uma ferramenta compatível com custom skills, invoque `refactor-arch` dentro do projeto desejado; revise o relatório da Fase 2 e responda `y` para autorizar a Fase 3.
+
+```bash
+cd code-smells-project && claude "/refactor-arch"
+cd ../ecommerce-api-legacy && claude "/refactor-arch"
+cd ../task-manager-api && claude "/refactor-arch"
+```
+
+Após a confirmação, valide o boot e os endpoints da tabela “Compatibility baseline” em cada relatório. Para Codex, copie a mesma pasta `refactor-arch` para o diretório de skills configurado e invoque-a pelo nome.
+
 Ao longo do curso você aprendeu o que são Skills e como elas permitem que um agente de IA atue como um especialista em tarefas específicas. Agora imagine o seguinte cenário: você herdou 3 projetos legados com problemas de arquitetura, segurança e qualidade de código. Revisar e corrigir tudo manualmente levaria dias.
 
 Neste desafio, você vai criar uma Skill que automatiza esse processo — analisando, auditando e refatorando qualquer projeto para o padrão MVC, independente da tecnologia.
