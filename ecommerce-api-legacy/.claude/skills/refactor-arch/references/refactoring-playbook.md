@@ -91,3 +91,16 @@ Keep `app.py` as the composition root. A route module owns URL-to-controller bin
 After user confirmation, install missing dependencies from the existing manifest and run the application or its framework test client against a temporary database. Exercise every method/path in the Phase 1 compatibility baseline, including normal success paths and authorization behavior introduced by the refactor. Prefer the test client when it invokes the real framework application without a TCP listener; it remains valid runtime evidence. If opening a local port is denied, report that infrastructure limitation but continue with the test client instead of leaving endpoint checks unverified. Record the exact commands, status results, and the cleanup of temporary data.
 
 Update the target README with the post-refactoring tree, every environment variable name and safe default, launch instructions, alternate port example and validation commands. Do not write secrets into the README.
+
+## 13. Authentication and authorization boundary
+
+```py
+# before: login returns a token string, but routes do not inspect it
+return {"token": serializer.dumps({"user_id": user.id})}
+
+# after: protected routes verify an expiring signed token and enforce access
+@require_owner_or_role("user_id", "admin")
+def update_user(user_id): ...
+```
+
+For every authentication finding, trace the credential from issuance to verification. Reject absent, malformed, expired, inactive-user and invalid credentials with `401`; reject authenticated identities without the required role or ownership with `403`. Protect sensitive read and write routes at the route boundary before any controller side effect. Test all three outcomes: no credential, authenticated but unauthorized, and authorized success.

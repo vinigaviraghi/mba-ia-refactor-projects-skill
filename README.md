@@ -26,14 +26,14 @@ Os três projetos receberam uma cópia idêntica da skill e seus relatórios de 
 |---|---|---|
 | E-commerce Flask | `app.py` registrava todas as rotas e usava configuração local | `config.py`, `routes.py`, `services.py` e entry point com application factory; contratos HTTP preservados |
 | LMS Express | `AppManager` misturava schema, rotas, SQL e checkout | `config/`, `models/`, `services/`, `controllers/`, `routes/` e `middleware/`; checkout e relatório separados |
-| Task Manager Flask | configuração e tratamento de falhas estavam no entry point | `config.py`, controllers, blueprints, models e services com responsabilidades separadas |
+| Task Manager Flask | configuração, token falso e tratamento de falhas estavam no entry point/rotas | `config.py`, controllers, blueprints, models, services e autenticação/autorização por token assinado |
 
 #### Evidências de execução
 
 ```text
 E-commerce Flask: OK — 23 verificações de rotas e controles administrativos
 LMS Express:      OK — 3 rotas originais, incluindo relatório financeiro autorizado
-Task Manager:     OK — 22 combinações método/rota do baseline
+Task Manager:     OK — 22 combinações método/rota e 25 verificações de autorização
 ```
 
 #### Checklist de validação

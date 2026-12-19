@@ -1,4 +1,4 @@
-from flask import request, jsonify, current_app
+from flask import request, jsonify, current_app, g
 from database import db
 from models.user import User
 from models.task import Task
@@ -47,7 +47,7 @@ def create_user():
     name = data.get('name')
     email = data.get('email')
     password = data.get('password')
-    role = data.get('role', 'user')
+    role = 'user'
 
     if not name:
         return jsonify({'error': 'Nome é obrigatório'}), 400
@@ -65,9 +65,6 @@ def create_user():
     existing = User.query.filter_by(email=email).first()
     if existing:
         return jsonify({'error': 'Email já cadastrado'}), 409
-
-    if role not in ['user', 'admin', 'manager']:
-        return jsonify({'error': 'Role inválido'}), 400
 
     user = User()
     user.name = name
@@ -95,6 +92,9 @@ def update_user(user_id):
     data = request.get_json()
     if not data:
         return jsonify({'error': 'Dados inválidos'}), 400
+
+    if g.current_user.role != 'admin' and ({'role', 'active'} & set(data)):
+        return jsonify({'error': 'Permissão insuficiente'}), 403
 
     if 'name' in data:
         user.name = data['name']

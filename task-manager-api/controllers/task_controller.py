@@ -1,4 +1,4 @@
-from flask import request, jsonify
+from flask import request, jsonify, g
 from database import db
 from models.task import Task
 from models.user import User
@@ -97,6 +97,11 @@ def create_task():
     due_date = data.get('due_date')
     tags = data.get('tags')
 
+    if user_id and user_id != g.current_user.id and g.current_user.role not in ('admin', 'manager'):
+        return jsonify({'error': 'Permissão insuficiente'}), 403
+    if not user_id:
+        user_id = g.current_user.id
+
     if status not in ['pending', 'in_progress', 'done', 'cancelled']:
         return jsonify({'error': 'Status inválido'}), 400
 
@@ -147,6 +152,8 @@ def update_task(task_id):
     task = db.session.get(Task, task_id)
     if not task:
         return jsonify({'error': 'Task não encontrada'}), 404
+    if task.user_id and task.user_id != g.current_user.id and g.current_user.role not in ('admin', 'manager'):
+        return jsonify({'error': 'Permissão insuficiente'}), 403
 
     data = request.get_json()
     if not data:
@@ -215,6 +222,8 @@ def delete_task(task_id):
     task = db.session.get(Task, task_id)
     if not task:
         return jsonify({'error': 'Task não encontrada'}), 404
+    if task.user_id and task.user_id != g.current_user.id and g.current_user.role not in ('admin', 'manager'):
+        return jsonify({'error': 'Permissão insuficiente'}), 403
 
     try:
         db.session.delete(task)
